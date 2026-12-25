@@ -514,7 +514,7 @@ public final class Main extends JFrame implements NativeKeyListener {
         Snippet s = selectedSnippet();
         if (s == null) { message("Select a snippet to delete.", "Nothing selected"); return; }
         int answer = JOptionPane.showConfirmDialog(this,
-                "Delete "" + s.name + ""? This cannot be undone.",
+                "Delete \"" + s.name + "\"? This cannot be undone.",
                 "Delete snippet", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (answer != JOptionPane.YES_OPTION) return;
         snippets.remove(s.id);
@@ -581,7 +581,7 @@ public final class Main extends JFrame implements NativeKeyListener {
         String x = s.toLowerCase(Locale.ROOT);
         if (s.isEmpty()) return "Plain Text";
         if (x.startsWith("<!doctype html") || x.contains("<html") || (x.contains("</") && x.contains(">"))) return "HTML / XML";
-        if ((x.startsWith("{") || x.startsWith("[")) && x.matches("(?s).*\\"[^\\"]+\\"\\s*:.*")) return "JSON";
+        if ((x.startsWith("{") || x.startsWith("[")) && x.contains("\":")) return "JSON";
         if (x.matches("(?s).*(select\\s+.+\\s+from|insert\\s+into|create\\s+table|update\\s+\\w+\\s+set).*")) return "SQL";
         if (x.contains("<?php") || x.contains("$this->")) return "PHP";
         if (x.contains("#include") || x.contains("std::") || x.contains("cout <<")) return "C++";
