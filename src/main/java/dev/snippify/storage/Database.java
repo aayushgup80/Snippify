@@ -32,8 +32,7 @@ public final class Database {
     }
 
     public static void initialize() throws SQLException {
-        try (Connection connection = open();
-             Statement statement = connection.createStatement()) {
+        try (Connection connection = open(); Statement statement = connection.createStatement()) {
             statement.execute("""
                     CREATE TABLE IF NOT EXISTS snippets (
                         id TEXT PRIMARY KEY,
@@ -50,6 +49,20 @@ public final class Database {
                         updated_at TEXT NOT NULL
                     )
                     """);
+
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS categories (
+                        name TEXT PRIMARY KEY COLLATE NOCASE
+                    )
+                    """);
+
+            // Preserve categories already used by snippets from earlier versions.
+            statement.execute("""
+                    INSERT OR IGNORE INTO categories(name)
+                    SELECT DISTINCT category FROM snippets
+                    WHERE category IS NOT NULL AND TRIM(category) <> ''
+                    """);
+            statement.execute("INSERT OR IGNORE INTO categories(name) VALUES ('General')");
 
             statement.execute("""
                     CREATE TABLE IF NOT EXISTS settings (
