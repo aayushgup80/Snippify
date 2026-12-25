@@ -307,8 +307,8 @@ public final class Main extends JFrame implements NativeKeyListener {
         JScrollPane codeScroll = new JScrollPane(expansion);
         // Keep a real editing surface even when GridBag's preferred sizes change.
         codeScroll.setPreferredSize(new Dimension(400, 230));
-        codeScroll.setMinimumSize(new Dimension(300, 190));
-        expansion.setMinimumSize(new Dimension(280, 170));
+        codeScroll.setMinimumSize(new Dimension(300, 130));
+        expansion.setMinimumSize(new Dimension(280, 110));
         styleScroll(codeScroll);
         expansion.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { detect(); }
@@ -318,7 +318,7 @@ public final class Main extends JFrame implements NativeKeyListener {
 
         JPanel code = new JPanel(new BorderLayout(0, 7));
         code.setOpaque(false);
-        code.setMinimumSize(new Dimension(300, 220));
+        code.setMinimumSize(new Dimension(300, 145));
         code.add(codeHeader, BorderLayout.NORTH);
         code.add(codeScroll, BorderLayout.CENTER);
 
@@ -348,7 +348,8 @@ public final class Main extends JFrame implements NativeKeyListener {
         center.setOpaque(false);
         // The form stays compact at the top; the expansion editor owns the
         // remaining vertical space and cannot collapse to a 1–2 px strip.
-        fields.setMinimumSize(new Dimension(300, 245));
+        fields.setMinimumSize(new Dimension(300, 235));
+        fields.setPreferredSize(new Dimension(560, 250));
         center.add(fields, BorderLayout.NORTH);
         center.add(code, BorderLayout.CENTER);
 
