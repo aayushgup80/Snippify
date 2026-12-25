@@ -109,22 +109,27 @@ public final class Main extends JFrame implements NativeKeyListener {
         setSize(980, 650);
         setMinimumSize(new Dimension(900, 620));
         setLocationRelativeTo(null);
+        setIconImage(createLogoImage());
         getContentPane().setBackground(BG);
         setLayout(new BorderLayout(0, 0));
 
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.setBorder(new EmptyBorder(20, 24, 14, 24));
-        JPanel brand = new JPanel();
+        JPanel brand = new JPanel(new BorderLayout(11, 0));
         brand.setOpaque(false);
-        brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
+        brand.add(new BrandLogo(48), BorderLayout.WEST);
+        JPanel brandText = new JPanel();
+        brandText.setOpaque(false);
+        brandText.setLayout(new BoxLayout(brandText, BoxLayout.Y_AXIS));
         JLabel title = new JLabel("Snippify");
         title.setForeground(CYAN);
         title.setFont(new Font("Segoe UI", Font.BOLD, 29));
         JLabel subtitle = new JLabel("Your code. One shortcut away.");
         subtitle.setForeground(MUTED);
         subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        brand.add(title); brand.add(Box.createVerticalStrut(2)); brand.add(subtitle);
+        brandText.add(title); brandText.add(Box.createVerticalStrut(2)); brandText.add(subtitle);
+        brand.add(brandText, BorderLayout.CENTER);
         JPanel headActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 4));
         headActions.setOpaque(false);
         JLabel insertLabel = new JLabel("INSERT");
@@ -286,10 +291,10 @@ public final class Main extends JFrame implements NativeKeyListener {
         description.setLineWrap(true);
         description.setWrapStyleWord(true);
         JScrollPane notes = new JScrollPane(description,
-                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        notes.setPreferredSize(new Dimension(500, 58));
-        notes.setMinimumSize(new Dimension(200, 58));
+        notes.setPreferredSize(new Dimension(500, 82));
+        notes.setMinimumSize(new Dimension(200, 82));
         styleScroll(notes);
         addWideField(fields, c, 0, 3, "DESCRIPTION", notes);
 
@@ -349,7 +354,7 @@ public final class Main extends JFrame implements NativeKeyListener {
         // The form stays compact at the top; the expansion editor owns the
         // remaining vertical space and cannot collapse to a 1–2 px strip.
         fields.setMinimumSize(new Dimension(300, 235));
-        fields.setPreferredSize(new Dimension(560, 250));
+        fields.setPreferredSize(new Dimension(560, 285));
         center.add(fields, BorderLayout.NORTH);
         center.add(code, BorderLayout.CENTER);
 
@@ -366,7 +371,10 @@ public final class Main extends JFrame implements NativeKeyListener {
         wrap.add(smallLabel(title), BorderLayout.NORTH);
         if (field instanceof JTextField) styleField((JTextField) field);
         wrap.add(field, BorderLayout.CENTER);
-        c.gridx=x; c.gridy=y; c.gridwidth=1; c.weightx=1;
+        int controlHeight = field instanceof JPanel ? 68 : Math.max(36, field.getPreferredSize().height);
+        wrap.setPreferredSize(new Dimension(220, controlHeight + 20));
+        wrap.setMinimumSize(new Dimension(120, controlHeight + 20));
+        c.gridx=x; c.gridy=y; c.gridwidth=1; c.weightx=1; c.weighty=0;
         panel.add(wrap, c);
     }
 
@@ -375,7 +383,10 @@ public final class Main extends JFrame implements NativeKeyListener {
         wrap.setOpaque(false);
         wrap.add(smallLabel(title), BorderLayout.NORTH);
         wrap.add(field, BorderLayout.CENTER);
-        c.gridx = x; c.gridy = y; c.gridwidth = 2; c.weightx = 1;
+        int height = Math.max(82, field.getPreferredSize().height + 20);
+        wrap.setPreferredSize(new Dimension(440, height));
+        wrap.setMinimumSize(new Dimension(200, height));
+        c.gridx = x; c.gridy = y; c.gridwidth = 2; c.weightx = 1; c.weighty = 0;
         c.fill = GridBagConstraints.HORIZONTAL;
         panel.add(wrap, c);
         c.gridwidth = 1;
@@ -394,13 +405,13 @@ public final class Main extends JFrame implements NativeKeyListener {
         field.setBackground(FIELD);
         field.setCaretColor(CYAN);
         field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER, 1, true), new EmptyBorder(8, 10, 8, 10)));
-        // Swing can compress text fields when the editor's GridBag rows are
-        // recalculated after the description/code panels receive their sizes.
-        // Lock a usable control height while allowing the field to grow wide.
-        Dimension preferred = field.getPreferredSize();
-        field.setPreferredSize(new Dimension(Math.max(180, preferred.width), 36));
-        field.setMinimumSize(new Dimension(120, 36));
+                BorderFactory.createLineBorder(BORDER, 1, true), new EmptyBorder(7, 10, 7, 10)));
+        // Single-line fields scroll horizontally with the caret, while this
+        // fixed control height prevents GridBag from flattening them.
+        field.setPreferredSize(new Dimension(220, 38));
+        field.setMinimumSize(new Dimension(140, 38));
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        field.setToolTipText("Single-line field — use Home/End or arrow keys to scroll through long text");
     }
 
     private void styleArea(JTextArea area, int size) {
@@ -1090,6 +1101,47 @@ public final class Main extends JFrame implements NativeKeyListener {
 
     private void message(String text, String title) {
         JOptionPane.showMessageDialog(this, text, title, JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private static BufferedImage createLogoImage() {
+        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        new BrandLogo(64).paint(g);
+        g.dispose();
+        return image;
+    }
+
+    private static final class BrandLogo extends JComponent {
+        private final int size;
+        BrandLogo(int size) {
+            this.size = size;
+            setPreferredSize(new Dimension(size, size));
+            setMinimumSize(new Dimension(size, size));
+            setOpaque(false);
+        }
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth(), h = getHeight();
+            g.setPaint(new GradientPaint(0, 0, new Color(25, 77, 112), w, h, new Color(10, 24, 48)));
+            g.fillRoundRect(1, 1, w - 2, h - 2, 15, 15);
+            g.setColor(new Color(42, 220, 232, 190));
+            g.setStroke(new BasicStroke(Math.max(1.5f, w / 25f)));
+            g.drawRoundRect(2, 2, w - 5, h - 5, 14, 14);
+            // Stylised code brackets surrounding a glowing S.
+            g.setFont(new Font("Segoe UI", Font.BOLD, Math.max(15, w / 2)));
+            g.setColor(new Color(93, 244, 247));
+            FontMetrics fm = g.getFontMetrics();
+            String mark = "S";
+            g.drawString(mark, (w - fm.stringWidth(mark)) / 2, (h + fm.getAscent() - fm.getDescent()) / 2 + 1);
+            g.setStroke(new BasicStroke(Math.max(1.5f, w / 28f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            int pad = Math.max(7, w / 7);
+            g.drawLine(pad, h / 3, pad - 3, h / 2);
+            g.drawLine(pad - 3, h / 2, pad, h * 2 / 3);
+            g.drawLine(w - pad, h / 3, w - pad + 3, h / 2);
+            g.drawLine(w - pad + 3, h / 2, w - pad, h * 2 / 3);
+            g.dispose();
+        }
     }
 
     private static final class RoundedPanel extends JPanel {
