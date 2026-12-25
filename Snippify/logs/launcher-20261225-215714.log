@@ -1,0 +1,11 @@
+[21:57:15] Initialising... - Checking application files.
+[21:57:15] Checking Java... - Looking for JDK 17 or newer.
+java.exe : java version "27.0.1.1" 2026-11-17
+At C:\Users\aayus\Downloads\Snippify\Launch-Snippify.ps1:133 char:21
++     $javaVersion = (& $java.Source -version 2>&1 | Out-String)
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (java version "27.0.1.1" 2026-11-17:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+java version "27.0.1.1" 2026-11-17

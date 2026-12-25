@@ -1,0 +1,4 @@
+dev\snippify\storage\Database.class
+dev\snippify\core\AppBootstrap.class
+dev\snippify\model\Snippet.class
+dev\snippify\SnippifyApplication.class
