@@ -717,7 +717,7 @@ public final class Main extends JFrame implements NativeKeyListener {
     }
 
     @Override public synchronized void nativeKeyPressed(NativeKeyEvent e) {
-        if (!monitoring || injecting) return;
+        if (!monitoring || injecting || isActive()) { typed.setLength(0); return; }
         if (e.getKeyCode() == NativeKeyEvent.VC_BACKSPACE) {
             if (typed.length() > 0) typed.deleteCharAt(typed.length() - 1);
             return;
