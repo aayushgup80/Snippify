@@ -395,6 +395,12 @@ public final class Main extends JFrame implements NativeKeyListener {
         field.setCaretColor(CYAN);
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER, 1, true), new EmptyBorder(8, 10, 8, 10)));
+        // Swing can compress text fields when the editor's GridBag rows are
+        // recalculated after the description/code panels receive their sizes.
+        // Lock a usable control height while allowing the field to grow wide.
+        Dimension preferred = field.getPreferredSize();
+        field.setPreferredSize(new Dimension(Math.max(180, preferred.width), 36));
+        field.setMinimumSize(new Dimension(120, 36));
     }
 
     private void styleArea(JTextArea area, int size) {
