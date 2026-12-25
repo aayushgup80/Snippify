@@ -519,6 +519,7 @@ public final class Main extends JFrame implements NativeKeyListener {
         }
         String selectedLanguage = String.valueOf(language.getSelectedItem());
         if ("Auto Detect".equals(selectedLanguage)) selectedLanguage = detectLanguage(body);
+        language.setSelectedItem(selectedLanguage);
         String cat = category.getSelectedItem() == null ? "General" : category.getSelectedItem().toString();
         categories.add(cat);
         Snippet s = new Snippet(editingId == null ? UUID.randomUUID().toString() : editingId,
@@ -631,6 +632,13 @@ public final class Main extends JFrame implements NativeKeyListener {
             catch (NumberFormatException ignored) { typingSpeed.setValue(5); }
             loadCurrentFormat();
             loadLegacyFormat();
+            if (snippets.isEmpty()) {
+                addDefaultSnippet("Print line", "sout", "Java", "System.out.println();");
+                addDefaultSnippet("Java main method", "psvm", "Java",
+                        "public static void main(String[] args) {\\n    \\n}");
+                addDefaultSnippet("Print statement", "syso", "Java", "System.out.println();");
+                saveData();
+            }
             for (Snippet s : snippets.values()) categories.add(s.category);
             for (String key : data.stringPropertyNames()) {
                 if (key.startsWith("category.")) categories.add(data.getProperty(key));
@@ -638,6 +646,12 @@ public final class Main extends JFrame implements NativeKeyListener {
         } catch (IOException ex) {
             System.err.println("Could not load Snippify data: " + ex.getMessage());
         }
+    }
+
+    private void addDefaultSnippet(String title, String cmd, String lang, String body) {
+        String id = UUID.randomUUID().toString();
+        snippets.put(id, new Snippet(id, title, cmd, lang, "F6", "General", "",
+                body, true, false, false));
     }
 
     private void loadCurrentFormat() {
