@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * SQLite-backed CRUD operations for snippets.
+ * SQLite-backed CRUD operations for snippets and their categories.
  */
 public final class SnippetRepository {
 
@@ -24,10 +24,30 @@ public final class SnippetRepository {
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet result = statement.executeQuery()) {
             List<Snippet> snippets = new ArrayList<>();
-            while (result.next()) {
-                snippets.add(map(result));
-            }
+            while (result.next()) snippets.add(map(result));
             return snippets;
+        }
+    }
+
+    public List<String> findCategories() throws SQLException {
+        List<String> categories = new ArrayList<>();
+        try (Connection connection = Database.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT name FROM categories ORDER BY name COLLATE NOCASE");
+             ResultSet result = statement.executeQuery()) {
+            while (result.next()) categories.add(result.getString("name"));
+        }
+        return categories;
+    }
+
+    public void addCategory(String category) throws SQLException {
+        String normalized = category == null ? "" : category.trim();
+        if (normalized.isEmpty()) throw new IllegalArgumentException("Category name cannot be blank.");
+        try (Connection connection = Database.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "INSERT INTO categories(name) VALUES (?)")) {
+            statement.setString(1, normalized);
+            statement.executeUpdate();
         }
     }
 
