@@ -1,81 +1,46 @@
-# Snippify
+# Snippify 3.0
 
-A cross-platform desktop utility for keeping developer snippets close at hand and expanding short commands into reusable code.
+A compact, dark-mode Java desktop snippet manager and text expander.
 
-> **Development status:** Phase 2 — local snippet management.
+## Run on Windows
 
-## Technology
+1. Install **JDK 17 or newer** (a JDK is required because the launcher compiles the app).
+2. Keep the `src`, `Run-Snippify.bat`, and `lib` items together.
+3. Double-click **Run-Snippify.bat**.
+4. On first launch, the batch file downloads JNativeHook 2.2.2, compiles `src/Main.java`, and starts Snippify.
 
-- **Java 27** (JDK 27 required)
-- Swing for the desktop UI
-- FlatLaf for modern Swing styling
-- SQLite for local snippet and preference storage
-- Maven for dependency and build management
-- IntelliJ IDEA as the recommended IDE
+You do **not** need Maven, Gradle, or an IDE to run it.
 
-## Requirements
+## Features
 
-- JDK 27 (not just a JRE)
-- Apache Maven 3.9+
-- IntelliJ IDEA (recommended)
+- Global command expansion: type a saved command and press its assigned function key (F6–F12).
+- Create, edit, duplicate, save, and delete snippets.
+- Per-snippet activation-key dropdown containing only F6–F12.
+- Language selection with local heuristic auto-detection.
+- Category dropdown with a working **+ Add category** action.
+- Enabled, favorite, and case-sensitive options.
+- Search snippets by name, command, language, category, or description.
+- Multiline code expansion through the Windows clipboard (CRLF line endings).
+- Minimise to a draggable, always-on-top 62 × 62 px floating **S** widget.
+- Local persistence in `%USERPROFILE%\\.snippify\\snippets.properties`.
+- Imports snippets from the earlier command-keyed properties format when it finds them.
 
-Confirm your Java installation:
+## Keyboard workflow
 
-```bash
-java -version
-javac -version
-mvn -version
-```
+1. Create a snippet and give it a command such as `jmain`.
+2. Select its activation key, for example **F8**.
+3. Save it.
+4. Type `jmain` in the target application and press **F8**. Snippify removes the command and pastes the saved expansion.
 
-All three commands should report a Java 27 runtime/compiler.
+The global listener can be paused from the main window. Closing Snippify unregisters the listener.
 
-## Run
+## Privacy
 
-```bash
-mvn clean verify
-mvn exec:java
-```
+Snippify uses a global keyboard hook only to recognise the configured command/function-key workflow. It keeps a short in-memory command buffer, does not save general keystrokes, and does not send typed text over the network. Expansion temporarily uses the system clipboard.
 
-In IntelliJ IDEA, open the project by selecting the `pom.xml` file, set the Project SDK to JDK 27, and set the Maven importer and runner JRE to JDK 27.
+## Troubleshooting
 
-## Phase 2 features
-
-- Create, edit, and delete snippets.
-- Store name, language, command, activation shortcut, category, description, and code.
-- Search snippets by name, command, category, and description.
-- Filter by language and favorites.
-- Mark frequently used snippets as favorites.
-- Persist snippets locally in SQLite under the user's home directory (`.snippify/snippify.db`).
-
-## Planned capabilities
-
-- Global command detection and shortcut activation.
-- Clipboard and simulated keyboard insertion modes.
-- Configurable simulated typing speed.
-- Draggable floating launcher.
-- Import and export.
-
-## Platform notes
-
-Global keyboard hooks and simulated typing are subject to operating-system permissions and desktop-session restrictions. macOS may require Accessibility permission. Linux Wayland sessions can restrict global keyboard monitoring and synthetic input. Snippify will report unavailable capabilities rather than silently claiming they work.
-
-## Privacy direction
-
-Snippify is designed as a local-first utility. Keyboard handling will be limited to the command/shortcut workflow; it is not intended to record general typing or transmit keystrokes.
-
-## Project layout
-
-```
-src/
-  main/java/dev/snippify/
-    SnippifyApplication.java
-    core/
-    model/
-    storage/
-    ui/
-  test/java/dev/snippify/
-```
-
-## License
-
-License has not yet been selected.
+- If the launcher says `javac` is missing, install a JDK (not only a JRE) and make sure its `bin` directory is on PATH.
+- The first launch needs internet access to download JNativeHook.
+- Some security tools may ask permission for global keyboard monitoring. Allow it only if you trust this app.
+- Snippify is designed for Windows desktop use. Global hooks and synthetic input may behave differently on other operating systems or restricted desktop sessions.
