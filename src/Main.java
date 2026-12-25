@@ -1,5 +1,6 @@
 import com.github.kwhat.jnativehook.GlobalScreen;
 import com.github.kwhat.jnativehook.NativeHookException;
+import com.github.kwhat.jnativehook.NativeInputEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
 
@@ -35,6 +36,16 @@ public final class Main extends JFrame implements NativeKeyListener {
     private static final String[] LANGUAGES = {"Auto Detect", "Plain Text", "Java", "Python", "JavaScript",
             "TypeScript", "C++", "C#", "HTML / XML", "JSON", "SQL", "CSS", "PHP", "Kotlin", "Rust", "Go", "Shell Script"};
     private static final String[] FUNCTION_KEYS = {"F6", "F7", "F8", "F9", "F10", "F11", "F12"};
+    private static final String[] ACTIVATION_KEYS = createActivationKeys();
+
+    private static String[] createActivationKeys() {
+        ArrayList<String> keys = new ArrayList<>();
+        for (String function : FUNCTION_KEYS) keys.add(function);
+        for (String modifier : new String[]{"Ctrl", "Alt", "Shift"}) {
+            for (String function : FUNCTION_KEYS) keys.add(modifier + " + " + function);
+        }
+        return keys.toArray(new String[0]);
+    }
 
     private final Properties data = new Properties();
     private final LinkedHashMap<String, Snippet> snippets = new LinkedHashMap<>();
@@ -45,7 +56,7 @@ public final class Main extends JFrame implements NativeKeyListener {
     private final JTextField name = new JTextField();
     private final JTextField command = new JTextField();
     private final JComboBox<String> language = new JComboBox<>(LANGUAGES);
-    private final JComboBox<String> activationKey = new JComboBox<>(FUNCTION_KEYS);
+    private final JComboBox<String> activationKey = new JComboBox<>(ACTIVATION_KEYS);
     private final JComboBox<String> category = new JComboBox<>();
     private final JTextArea expansion = new JTextArea(12, 40);
     private final JTextArea description = new JTextArea(2, 40);
@@ -272,10 +283,15 @@ public final class Main extends JFrame implements NativeKeyListener {
         fields.add(toggles, c);
 
         styleArea(description, 11);
-        JScrollPane notes = new JScrollPane(description);
-        notes.setPreferredSize(new Dimension(300, 48));
+        description.setLineWrap(true);
+        description.setWrapStyleWord(true);
+        JScrollPane notes = new JScrollPane(description,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        notes.setPreferredSize(new Dimension(500, 72));
+        notes.setMinimumSize(new Dimension(200, 72));
         styleScroll(notes);
-        addField(fields, c, 0, 3, "DESCRIPTION", notes);
+        addWideField(fields, c, 0, 3, "DESCRIPTION", notes);
 
         JPanel codeHeader = new JPanel(new BorderLayout());
         codeHeader.setOpaque(false);
@@ -346,6 +362,17 @@ public final class Main extends JFrame implements NativeKeyListener {
         panel.add(wrap, c);
     }
 
+    private void addWideField(JPanel panel, GridBagConstraints c, int x, int y, String title, JComponent field) {
+        JPanel wrap = new JPanel(new BorderLayout(0, 5));
+        wrap.setOpaque(false);
+        wrap.add(smallLabel(title), BorderLayout.NORTH);
+        wrap.add(field, BorderLayout.CENTER);
+        c.gridx = x; c.gridy = y; c.gridwidth = 2; c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        panel.add(wrap, c);
+        c.gridwidth = 1;
+    }
+
     private JLabel smallLabel(String text) {
         JLabel label = new JLabel(text);
         label.setForeground(new Color(116, 191, 208));
@@ -381,8 +408,24 @@ public final class Main extends JFrame implements NativeKeyListener {
         combo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         combo.setForeground(TEXT);
         combo.setBackground(PANEL_2);
+        combo.setOpaque(true);
         combo.setFocusable(false);
-        combo.setBorder(BorderFactory.createLineBorder(BORDER, 1, true));
+        combo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER, 1, true),
+                new EmptyBorder(2, 5, 2, 5)));
+        combo.setRenderer(new DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(JList<?> list, Object value,
+                    int index, boolean selected, boolean focus) {
+                JLabel item = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);
+                item.setOpaque(true);
+                item.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                item.setForeground(selected ? Color.WHITE : TEXT);
+                item.setBackground(selected ? new Color(25, 91, 112) : PANEL_2);
+                item.setBorder(new EmptyBorder(5, 7, 5, 7));
+                return item;
+            }
+        });
+        combo.setMaximumRowCount(12);
     }
 
     private void styleCheck(JCheckBox box) {
@@ -487,7 +530,7 @@ public final class Main extends JFrame implements NativeKeyListener {
         name.setText(s.name);
         command.setText(s.command);
         language.setSelectedItem(s.language);
-        activationKey.setSelectedItem(Arrays.asList(FUNCTION_KEYS).contains(s.activationKey) ? s.activationKey : "F6");
+        activationKey.setSelectedItem(Arrays.asList(ACTIVATION_KEYS).contains(s.activationKey) ? s.activationKey : "F6");
         refreshCategories(s.category);
         description.setText(s.description);
         expansion.setText(s.expansion);
@@ -781,8 +824,9 @@ public final class Main extends JFrame implements NativeKeyListener {
             if (typed.length() > 0) typed.deleteCharAt(typed.length() - 1);
             return;
         }
-        String key = functionKeyName(e.getKeyCode());
-        if (key != null) {
+        String function = functionKeyName(e.getKeyCode());
+        if (function != null) {
+            String key = activationKeyName(e, function);
             String candidate = typed.toString();
             typed.setLength(0);
             Snippet match = findMatch(candidate, key);
@@ -805,6 +849,18 @@ public final class Main extends JFrame implements NativeKeyListener {
             case NativeKeyEvent.VC_F12: return "F12";
             default: return null;
         }
+    }
+
+    private String activationKeyName(NativeKeyEvent event, String function) {
+        int modifiers = event.getModifiers();
+        boolean ctrl = (modifiers & NativeInputEvent.CTRL_MASK) != 0;
+        boolean alt = (modifiers & NativeInputEvent.ALT_MASK) != 0;
+        boolean shift = (modifiers & NativeInputEvent.SHIFT_MASK) != 0;
+        StringBuilder result = new StringBuilder();
+        if (ctrl) result.append("Ctrl + ");
+        if (alt) result.append("Alt + ");
+        if (shift) result.append("Shift + ");
+        return result.append(function).toString();
     }
 
     private synchronized Snippet findMatch(String candidate, String key) {
@@ -1040,8 +1096,14 @@ public final class Main extends JFrame implements NativeKeyListener {
     }
 
     public static void main(String[] args) {
-        try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); }
+        try { UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName()); }
         catch (Exception ignored) { }
+        UIManager.put("ComboBox.background", PANEL_2);
+        UIManager.put("ComboBox.foreground", TEXT);
+        UIManager.put("ComboBox.selectionBackground", new Color(25, 91, 112));
+        UIManager.put("ComboBox.selectionForeground", Color.WHITE);
+        UIManager.put("List.background", PANEL_2);
+        UIManager.put("List.foreground", TEXT);
         SwingUtilities.invokeLater(() -> new Main().setVisible(true));
     }
 }
