@@ -8,75 +8,75 @@ $logFile = Join-Path $logDir ("launcher-{0}.log" -f (Get-Date -Format 'yyyyMMdd-
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-[Windows.Forms.Application]::EnableVisualStyles()
+[System.Windows.Forms.Application]::EnableVisualStyles()
 
-$form = New-Object Windows.Forms.Form
+$form = New-Object System.Windows.Forms.Form
 $form.Text = 'Snippify'
 $form.StartPosition = 'CenterScreen'
-$form.Size = New-Object Drawing.Size(500, 292)
-$form.FormBorderStyle = [Windows.Forms.FormBorderStyle]::FixedDialog
+$form.Size = New-Object System.Drawing.Size(500, 292)
+$form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
 $form.MaximizeBox = $false
 $form.MinimizeBox = $false
-$form.BackColor = [Drawing.Color]::FromArgb(10, 15, 29)
-$form.ForeColor = [Drawing.Color]::FromArgb(232, 241, 250)
-$form.Font = New-Object Drawing.Font('Segoe UI', 9)
+$form.BackColor = [System.Drawing.Color]::FromArgb(10, 15, 29)
+$form.ForeColor = [System.Drawing.Color]::FromArgb(232, 241, 250)
+$form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
 
-$brand = New-Object Windows.Forms.Label
+$brand = New-Object System.Windows.Forms.Label
 $brand.Text = 'SNIPPIFY'
-$brand.Font = New-Object Drawing.Font('Segoe UI Semibold', 19, [Drawing.FontStyle]::Bold)
-$brand.ForeColor = [Drawing.Color]::FromArgb(48, 220, 229)
-$brand.Location = New-Object Drawing.Point(28, 22)
-$brand.Size = New-Object Drawing.Size(420, 38)
+$brand.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 19, [System.Drawing.FontStyle]::Bold)
+$brand.ForeColor = [System.Drawing.Color]::FromArgb(48, 220, 229)
+$brand.Location = New-Object System.Drawing.Point(28, 22)
+$brand.Size = New-Object System.Drawing.Size(420, 38)
 $form.Controls.Add($brand)
 
-$subtitle = New-Object Windows.Forms.Label
+$subtitle = New-Object System.Windows.Forms.Label
 $subtitle.Text = 'Preparing your developer workspace'
-$subtitle.ForeColor = [Drawing.Color]::FromArgb(151, 169, 190)
-$subtitle.Location = New-Object Drawing.Point(31, 63)
-$subtitle.Size = New-Object Drawing.Size(420, 22)
+$subtitle.ForeColor = [System.Drawing.Color]::FromArgb(151, 169, 190)
+$subtitle.Location = New-Object System.Drawing.Point(31, 63)
+$subtitle.Size = New-Object System.Drawing.Size(420, 22)
 $form.Controls.Add($subtitle)
 
-$status = New-Object Windows.Forms.Label
+$status = New-Object System.Windows.Forms.Label
 $status.Text = 'Starting launcher...'
-$status.Location = New-Object Drawing.Point(31, 112)
-$status.Size = New-Object Drawing.Size(425, 24)
+$status.Location = New-Object System.Drawing.Point(31, 112)
+$status.Size = New-Object System.Drawing.Size(425, 24)
 $form.Controls.Add($status)
 
-$progress = New-Object Windows.Forms.ProgressBar
-$progress.Location = New-Object Drawing.Point(31, 145)
-$progress.Size = New-Object Drawing.Size(425, 13)
+$progress = New-Object System.Windows.Forms.ProgressBar
+$progress.Location = New-Object System.Drawing.Point(31, 145)
+$progress.Size = New-Object System.Drawing.Size(425, 13)
 $progress.Minimum = 0
 $progress.Maximum = 100
-$progress.Style = [Windows.Forms.ProgressBarStyle]::Continuous
+$progress.Style = [System.Windows.Forms.ProgressBarStyle]::Continuous
 $form.Controls.Add($progress)
 
-$detail = New-Object Windows.Forms.Label
+$detail = New-Object System.Windows.Forms.Label
 $detail.Text = 'This may take a moment on the first launch.'
-$detail.ForeColor = [Drawing.Color]::FromArgb(126, 146, 169)
-$detail.Location = New-Object Drawing.Point(31, 171)
-$detail.Size = New-Object Drawing.Size(425, 38)
+$detail.ForeColor = [System.Drawing.Color]::FromArgb(126, 146, 169)
+$detail.Location = New-Object System.Drawing.Point(31, 171)
+$detail.Size = New-Object System.Drawing.Size(425, 38)
 $form.Controls.Add($detail)
 
-$footer = New-Object Windows.Forms.Label
+$footer = New-Object System.Windows.Forms.Label
 $footer.Text = 'LOCAL BUILD  |  YOUR SNIPPETS STAY ON THIS DEVICE'
-$footer.Font = New-Object Drawing.Font('Segoe UI', 7)
-$footer.ForeColor = [Drawing.Color]::FromArgb(99, 122, 147)
-$footer.Location = New-Object Drawing.Point(31, 230)
-$footer.Size = New-Object Drawing.Size(425, 18)
+$footer.Font = New-Object System.Drawing.Font('Segoe UI', 7)
+$footer.ForeColor = [System.Drawing.Color]::FromArgb(99, 122, 147)
+$footer.Location = New-Object System.Drawing.Point(31, 230)
+$footer.Size = New-Object System.Drawing.Size(425, 18)
 $form.Controls.Add($footer)
 
 function Update-Stage([int]$Value, [string]$Message, [string]$Extra = '') {
     $progress.Value = [Math]::Max(0, [Math]::Min(100, $Value))
     $status.Text = $Message
     if ($Extra) { $detail.Text = $Extra }
-    [Windows.Forms.Application]::DoEvents()
+    [System.Windows.Forms.Application]::DoEvents()
     Add-Content -LiteralPath $logFile -Value ("[{0}] {1} {2}" -f (Get-Date -Format 'HH:mm:ss'), $Message, $Extra)
 }
 
 function Show-LauncherError([string]$Message) {
     Update-Stage -Value $progress.Value -Message 'Snippify could not start' -Extra $Message
     $nl = [Environment]::NewLine
-    [Windows.Forms.MessageBox]::Show($form, ($Message + $nl + $nl + 'Detailed log: ' + $logFile), 'Snippify launcher error', [Windows.Forms.MessageBoxButtons]::OK, [Windows.Forms.MessageBoxIcon]::Error) | Out-Null
+    [System.Windows.Forms.MessageBox]::Show($form, ($Message + $nl + $nl + 'Detailed log: ' + $logFile), 'Snippify launcher error', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
 }
 
 function Invoke-LoggedProcess([string]$FilePath, [string]$Arguments, [string]$WorkingDirectory) {
@@ -85,7 +85,7 @@ function Invoke-LoggedProcess([string]$FilePath, [string]$Arguments, [string]$Wo
     Remove-Item -LiteralPath $stdout,$stderr -Force -ErrorAction SilentlyContinue
     $proc = Start-Process -FilePath $FilePath -ArgumentList $Arguments -WorkingDirectory $WorkingDirectory -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     while (-not $proc.HasExited) {
-        [Windows.Forms.Application]::DoEvents()
+        [System.Windows.Forms.Application]::DoEvents()
         Start-Sleep -Milliseconds 80
     }
     $proc.WaitForExit()
@@ -136,12 +136,12 @@ try {
 
     Update-Stage 92 'Launching Snippify...' 'Starting the desktop application.'
     $javaArgs = '--enable-native-access=ALL-UNNAMED -cp "' + $outDir + ';' + $jar + '" Main'
-    $startInfo = New-Object Diagnostics.ProcessStartInfo
+    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = $javaCommand.Source
     $startInfo.Arguments = $javaArgs
     $startInfo.WorkingDirectory = $AppDir
     $startInfo.UseShellExecute = $false
-    $appProcess = [Diagnostics.Process]::Start($startInfo)
+    $appProcess = [System.Diagnostics.Process]::Start($startInfo)
     if (-not $appProcess) { throw 'Windows could not start the Snippify Java process.' }
     Update-Stage 100 'Snippify is starting...' 'The launcher can now close.'
     Start-Sleep -Milliseconds 350
