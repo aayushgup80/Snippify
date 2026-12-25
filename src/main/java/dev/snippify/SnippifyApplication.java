@@ -47,8 +47,8 @@ public final class SnippifyApplication {
     private static void showMainWindow() {
         JFrame frame = new JFrame("Snippify");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        frame.setMinimumSize(new Dimension(900, 620));
-        frame.setSize(1180, 760);
+        frame.setMinimumSize(new Dimension(860, 540));
+        frame.setSize(1040, 640);
         frame.setLocationRelativeTo(null);
         frame.setContentPane(new SnippetManagerPanel());
         frame.setVisible(true);
