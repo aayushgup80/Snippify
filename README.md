@@ -5,9 +5,10 @@ A compact, rounded dark-mode Java desktop snippet manager and text expander.
 ## Run on Windows
 
 1. Install **JDK 17 or newer** (a JDK is required because the launcher compiles the app).
-2. Keep the `src`, `Run-Snippify.bat`, and `lib` items together.
+2. Keep `src`, `Run-Snippify.bat`, and `Launch-Snippify.ps1` together. The `lib` folder may be created automatically.
 3. Double-click **Run-Snippify.bat**.
-4. On first launch, the batch file downloads JNativeHook 2.2.2, compiles `src/Main.java`, and starts Snippify.
+4. A centered Snippify startup window checks Java, downloads JNativeHook 2.2.2 if missing, prepares the output folder, compiles `src/Main.java`, and launches the app.
+5. Launcher and compiler logs are written to the local `logs` folder.
 
 You do **not** need Maven, Gradle, or an IDE to run it.
 
