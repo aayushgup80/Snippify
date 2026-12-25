@@ -56,6 +56,9 @@ public final class Main extends JFrame implements NativeKeyListener {
     private final JLabel status = new JLabel("Starting keyboard listener…");
     private final JLabel count = new JLabel("0 snippets");
     private final JButton monitorButton = new JButton("Pause listener");
+    private final JComboBox<String> insertionMode = new JComboBox<>(new String[]{"Clipboard", "Simulated typing"});
+    private final JSlider typingSpeed = new JSlider(1, 40, 5);
+    private final JLabel speedLabel = new JLabel("Speed 5 ms");
     private final StringBuilder typed = new StringBuilder();
     private Robot robot;
     private volatile boolean injecting;
@@ -111,14 +114,34 @@ public final class Main extends JFrame implements NativeKeyListener {
         subtitle.setForeground(MUTED);
         subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         brand.add(title); brand.add(Box.createVerticalStrut(2)); brand.add(subtitle);
-        JPanel headActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        JPanel headActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 4));
         headActions.setOpaque(false);
+        JLabel insertLabel = new JLabel("INSERT");
+        insertLabel.setForeground(MUTED);
+        insertLabel.setFont(new Font("Segoe UI", Font.BOLD, 9));
+        styleCombo(insertionMode);
+        insertionMode.setPreferredSize(new Dimension(125, 31));
+        typingSpeed.setOpaque(false);
+        typingSpeed.setPreferredSize(new Dimension(82, 24));
+        typingSpeed.setToolTipText("Simulated typing delay per character");
+        speedLabel.setForeground(MUTED);
+        speedLabel.setFont(new Font("Segoe UI", Font.PLAIN, 9));
         monitorButton.setText("Pause listener");
         styleButton(monitorButton, false);
         monitorButton.addActionListener(e -> toggleMonitoring());
+        insertionMode.addActionListener(e -> saveData());
+        typingSpeed.addChangeListener(e -> {
+            speedLabel.setText("Speed " + typingSpeed.getValue() + " ms");
+            if (!typingSpeed.getValueIsAdjusting()) saveData();
+        });
         JButton widgetButton = makeButton("Minimise to widget", false);
         widgetButton.addActionListener(e -> minimiseToWidget());
-        headActions.add(monitorButton); headActions.add(widgetButton);
+        headActions.add(insertLabel);
+        headActions.add(insertionMode);
+        headActions.add(speedLabel);
+        headActions.add(typingSpeed);
+        headActions.add(monitorButton);
+        headActions.add(widgetButton);
         header.add(brand, BorderLayout.WEST);
         header.add(headActions, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
@@ -603,6 +626,9 @@ public final class Main extends JFrame implements NativeKeyListener {
         try {
             Files.createDirectories(STORE.getParent());
             if (Files.exists(STORE)) try (InputStream in = Files.newInputStream(STORE)) { data.load(in); }
+            insertionMode.setSelectedItem(data.getProperty("settings.mode", "Clipboard"));
+            try { typingSpeed.setValue(Math.max(1, Math.min(40, Integer.parseInt(data.getProperty("settings.speed", "5"))))); }
+            catch (NumberFormatException ignored) { typingSpeed.setValue(5); }
             loadCurrentFormat();
             loadLegacyFormat();
             for (Snippet s : snippets.values()) categories.add(s.category);
@@ -653,7 +679,16 @@ public final class Main extends JFrame implements NativeKeyListener {
 
     private void saveData() {
         Properties out = new Properties();
-        out.setProperty("app.version", "3.0");
+        out.setProperty("app.version", "3.1");
+        out.setProperty("settings.mode", String.valueOf(insertionMode.getSelectedItem()));
+        out.setProperty("settings.speed", Integer.toString(typingSpeed.getValue()));
+        if (widget != null) {
+            out.setProperty("widget.x", Integer.toString(widget.getX()));
+            out.setProperty("widget.y", Integer.toString(widget.getY()));
+        } else {
+            out.setProperty("widget.x", data.getProperty("widget.x", "-1"));
+            out.setProperty("widget.y", data.getProperty("widget.y", "-1"));
+        }
         int i = 0;
         for (String cat : categories) out.setProperty("category." + i++, cat);
         for (Snippet s : snippets.values()) {
@@ -809,7 +844,10 @@ public final class Main extends JFrame implements NativeKeyListener {
         mark.setFocusPainted(false); mark.setToolTipText("Restore Snippify");
         mark.addActionListener(e -> restoreFromWidget());
         widget.setContentPane(mark);
-        widget.setLocation(previousBounds.x + previousBounds.width - 78, previousBounds.y + 35);
+        int savedX = parseInt(data.getProperty("widget.x"), -1);
+        int savedY = parseInt(data.getProperty("widget.y"), -1);
+        if (savedX >= 0 && savedY >= 0) widget.setLocation(savedX, savedY);
+        else widget.setLocation(previousBounds.x + previousBounds.width - 76, previousBounds.y + 35);
         final Point[] drag = {null};
         mark.addMouseListener(new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) { drag[0] = e.getPoint(); }
@@ -817,6 +855,15 @@ public final class Main extends JFrame implements NativeKeyListener {
         mark.addMouseMotionListener(new MouseMotionAdapter() {
             @Override public void mouseDragged(MouseEvent e) {
                 if (drag[0] != null) widget.setLocation(e.getXOnScreen()-drag[0].x, e.getYOnScreen()-drag[0].y);
+            }
+        });
+        mark.addMouseListener(new MouseAdapter() {
+            @Override public void mouseReleased(MouseEvent e) {
+                if (widget != null) {
+                    data.setProperty("widget.x", Integer.toString(widget.getX()));
+                    data.setProperty("widget.y", Integer.toString(widget.getY()));
+                    saveData();
+                }
             }
         });
         widget.setVisible(true);
