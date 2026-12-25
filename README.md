@@ -1,6 +1,6 @@
-# Snippify 3.0
+# Snippify 3.1
 
-A compact, dark-mode Java desktop snippet manager and text expander.
+A compact, rounded dark-mode Java desktop snippet manager and text expander.
 
 ## Run on Windows
 
@@ -20,8 +20,10 @@ You do **not** need Maven, Gradle, or an IDE to run it.
 - Category dropdown with a working **+ Add category** action.
 - Enabled, favorite, and case-sensitive options.
 - Search snippets by name, command, language, category, or description.
-- Multiline code expansion through the Windows clipboard (CRLF line endings).
-- Minimise to a draggable, always-on-top 62 × 62 px floating **S** widget.
+- **Clipboard** or **Simulated typing** insertion mode.
+- Configurable simulated typing speed (1–40 ms per character).
+- Multiline clipboard expansion uses Windows CRLF line endings. Simulated typing preserves ordinary ASCII text and falls back to clipboard for uncommon/Unicode characters.
+- Minimise to a draggable, always-on-top **60 × 60 px** floating **S** widget. Its screen position is saved.
 - Local persistence in `%USERPROFILE%\\.snippify\\snippets.properties`.
 - Imports snippets from the earlier command-keyed properties format when it finds them.
 
@@ -29,18 +31,20 @@ You do **not** need Maven, Gradle, or an IDE to run it.
 
 1. Create a snippet and give it a command such as `jmain`.
 2. Select its activation key, for example **F8**.
-3. Save it.
-4. Type `jmain` in the target application and press **F8**. Snippify removes the command and pastes the saved expansion.
+3. Choose **Clipboard** or **Simulated typing**. Adjust the speed slider if using simulated typing.
+4. Save the snippet.
+5. Type `jmain` in the target application and press **F8**. Snippify removes the command and inserts the saved expansion.
 
-The global listener can be paused from the main window. Closing Snippify unregisters the listener.
+The global listener can be paused from the main window. Snippify ignores typing while its own editor window is focused. Closing Snippify unregisters the listener.
 
 ## Privacy
 
-Snippify uses a global keyboard hook only to recognise the configured command/function-key workflow. It keeps a short in-memory command buffer, does not save general keystrokes, and does not send typed text over the network. Expansion temporarily uses the system clipboard.
+Snippify uses a global keyboard hook only to recognise the configured command/function-key workflow. It keeps a short in-memory command buffer, does not save general keystrokes, and does not send typed text over the network. Clipboard mode temporarily replaces the system clipboard. The listener can be paused at any time.
 
 ## Troubleshooting
 
 - If the launcher says `javac` is missing, install a JDK (not only a JRE) and make sure its `bin` directory is on PATH.
 - The first launch needs internet access to download JNativeHook.
 - Some security tools may ask permission for global keyboard monitoring. Allow it only if you trust this app.
-- Snippify is designed for Windows desktop use. Global hooks and synthetic input may behave differently on other operating systems or restricted desktop sessions.
+- Simulated typing depends on the active keyboard layout. Clipboard mode is more reliable for non-English characters and complex symbols.
+- Global hooks and synthetic input may behave differently on other operating systems or restricted desktop sessions.
