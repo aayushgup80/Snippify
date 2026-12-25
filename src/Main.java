@@ -754,8 +754,18 @@ public final class Main extends JFrame implements NativeKeyListener {
         status.setText(monitoring ? "RUNNING  •  Type a command, then press its function key" : "Listener paused");
     }
 
+    private boolean snippifyHasFocus() {
+        Window active = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+        if (widget != null && active == widget) return false;
+        while (active != null) {
+            if (active == this) return true;
+            active = active.getOwner();
+        }
+        return false;
+    }
+
     @Override public synchronized void nativeKeyTyped(NativeKeyEvent e) {
-        if (!monitoring || injecting || isActive()) return;
+        if (!monitoring || injecting || snippifyHasFocus()) return;
         char ch = e.getKeyChar();
         if (Character.isLetterOrDigit(ch) || ch == '_') {
             typed.append(ch);
@@ -766,7 +776,7 @@ public final class Main extends JFrame implements NativeKeyListener {
     }
 
     @Override public synchronized void nativeKeyPressed(NativeKeyEvent e) {
-        if (!monitoring || injecting || isActive()) { typed.setLength(0); return; }
+        if (!monitoring || injecting || snippifyHasFocus()) { typed.setLength(0); return; }
         if (e.getKeyCode() == NativeKeyEvent.VC_BACKSPACE) {
             if (typed.length() > 0) typed.deleteCharAt(typed.length() - 1);
             return;
