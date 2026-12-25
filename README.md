@@ -2,7 +2,7 @@
 
 A cross-platform desktop utility for keeping developer snippets close at hand and expanding short commands into reusable code.
 
-> **Development status:** Phase 1 — project foundation.
+> **Development status:** Phase 2 — local snippet management.
 
 ## Technology
 
@@ -38,15 +38,22 @@ mvn exec:java
 
 In IntelliJ IDEA, open the project by selecting the `pom.xml` file, set the Project SDK to JDK 27, and set the Maven importer and runner JRE to JDK 27.
 
+## Phase 2 features
+
+- Create, edit, and delete snippets.
+- Store name, language, command, activation shortcut, category, description, and code.
+- Search snippets by name, command, category, and description.
+- Filter by language and favorites.
+- Mark frequently used snippets as favorites.
+- Persist snippets locally in SQLite under the user's home directory (`.snippify/snippify.db`).
+
 ## Planned capabilities
 
-- Organize snippets by language, category, and tags.
-- Assign a short command and an activation shortcut to each snippet.
-- Expand a command into its associated snippet.
-- Choose clipboard insertion, simulated typing, or a controlled fallback.
-- Configure simulated typing and its speed.
-- Minimize to a small draggable floating launcher.
-- Store snippets and preferences locally.
+- Global command detection and shortcut activation.
+- Clipboard and simulated keyboard insertion modes.
+- Configurable simulated typing speed.
+- Draggable floating launcher.
+- Import and export.
 
 ## Platform notes
 
@@ -66,7 +73,6 @@ src/
     model/
     storage/
     ui/
-    settings/
   test/java/dev/snippify/
 ```
 
