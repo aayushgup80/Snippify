@@ -25,3 +25,43 @@ jobs:
 
       - name: Verify with Maven
         run: mvn --batch-mode --no-transfer-progress clean verify
+
+  windows-launcher-check:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 27
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+
+      - name: Validate PowerShell launcher syntax
+        shell: powershell
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'Launch-Snippify.ps1'),
+            [ref]$tokens,
+            [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | Format-List | Out-String | Write-Error
+            exit 1
+          }
+          if (-not (Test-Path 'Run-Snippify.bat')) { throw 'Run-Snippify.bat is missing.' }
+          if (-not (Select-String -Path 'Run-Snippify.bat' -Pattern 'Launch-Snippify.ps1' -Quiet)) {
+            throw 'BAT launcher does not call Launch-Snippify.ps1.'
+          }
+
+      - name: Download JNativeHook and compile standalone app
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Path lib,out -Force | Out-Null
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://repo.maven.apache.org/maven2/com/github/kwhat/jnativehook/2.2.2/jnativehook-2.2.2.jar' -OutFile 'lib/jnativehook-2.2.2.jar'
+          javac -encoding UTF-8 -cp 'lib/jnativehook-2.2.2.jar' -d out src/Main.java
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'out/Main.class')) { throw 'Main.class was not generated.' }
