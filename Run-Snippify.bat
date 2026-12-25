@@ -45,7 +45,7 @@ if errorlevel 1 (
 )
 
 echo [3/3] Starting Snippify...
-java -cp "out;lib\jnativehook-2.2.2.jar" Main
+java --enable-native-access=ALL-UNNAMED -cp "out;lib\jnativehook-2.2.2.jar" Main
 set "APP_EXIT=%ERRORLEVEL%"
 
 if not "%APP_EXIT%"=="0" (
