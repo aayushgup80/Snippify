@@ -107,7 +107,7 @@ public final class Main extends JFrame implements NativeKeyListener {
 
     private void buildUi() {
         setSize(980, 650);
-        setMinimumSize(new Dimension(850, 570));
+        setMinimumSize(new Dimension(900, 620));
         setLocationRelativeTo(null);
         getContentPane().setBackground(BG);
         setLayout(new BorderLayout(0, 0));
@@ -288,8 +288,8 @@ public final class Main extends JFrame implements NativeKeyListener {
         JScrollPane notes = new JScrollPane(description,
                 ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        notes.setPreferredSize(new Dimension(500, 72));
-        notes.setMinimumSize(new Dimension(200, 72));
+        notes.setPreferredSize(new Dimension(500, 58));
+        notes.setMinimumSize(new Dimension(200, 58));
         styleScroll(notes);
         addWideField(fields, c, 0, 3, "DESCRIPTION", notes);
 
@@ -305,7 +305,10 @@ public final class Main extends JFrame implements NativeKeyListener {
         expansion.setTabSize(4);
         expansion.setLineWrap(false);
         JScrollPane codeScroll = new JScrollPane(expansion);
-        codeScroll.setPreferredSize(new Dimension(400, 200));
+        // Keep a real editing surface even when GridBag's preferred sizes change.
+        codeScroll.setPreferredSize(new Dimension(400, 230));
+        codeScroll.setMinimumSize(new Dimension(300, 190));
+        expansion.setMinimumSize(new Dimension(280, 170));
         styleScroll(codeScroll);
         expansion.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { detect(); }
@@ -315,6 +318,7 @@ public final class Main extends JFrame implements NativeKeyListener {
 
         JPanel code = new JPanel(new BorderLayout(0, 7));
         code.setOpaque(false);
+        code.setMinimumSize(new Dimension(300, 220));
         code.add(codeHeader, BorderLayout.NORTH);
         code.add(codeScroll, BorderLayout.CENTER);
 
@@ -342,6 +346,9 @@ public final class Main extends JFrame implements NativeKeyListener {
 
         JPanel center = new JPanel(new BorderLayout(0, 9));
         center.setOpaque(false);
+        // The form stays compact at the top; the expansion editor owns the
+        // remaining vertical space and cannot collapse to a 1–2 px strip.
+        fields.setMinimumSize(new Dimension(300, 245));
         center.add(fields, BorderLayout.NORTH);
         center.add(code, BorderLayout.CENTER);
 
@@ -988,50 +995,69 @@ public final class Main extends JFrame implements NativeKeyListener {
         if (widgetMode) return;
         previousBounds = getBounds();
         widgetMode = true;
-        widget = new JWindow(this);
+
+        // An ownerless window is intentional: hiding the JFrame must not
+        // automatically hide its owned windows on Windows/AWT.
+        widget = new JWindow();
         widget.setAlwaysOnTop(true);
         widget.setSize(60, 60);
-        JButton mark = new JButton("S") {
+        widget.setBackground(new Color(0, 0, 0, 0));
+
+        JComponent mark = new JComponent() {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(new Color(8, 26, 44));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 22, 22);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 20, 20);
                 g2.setColor(CYAN);
                 g2.setStroke(new BasicStroke(2f));
-                g2.drawRoundRect(1, 1, getWidth()-3, getHeight()-3, 22, 22);
+                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 20, 20);
                 g2.setFont(new Font("Segoe UI", Font.BOLD, 34));
                 FontMetrics fm = g2.getFontMetrics();
-                g2.drawString("S", (getWidth()-fm.stringWidth("S"))/2, (getHeight()+fm.getAscent()-fm.getDescent())/2);
+                g2.drawString("S", (getWidth() - fm.stringWidth("S")) / 2,
+                        (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
                 g2.dispose();
             }
         };
-        mark.setOpaque(false); mark.setContentAreaFilled(false); mark.setBorderPainted(false);
-        mark.setFocusPainted(false); mark.setToolTipText("Restore Snippify");
-        mark.addActionListener(e -> restoreFromWidget());
+        mark.setToolTipText("Drag to move • Double-click to restore");
+        mark.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         widget.setContentPane(mark);
+
         int savedX = parseInt(data.getProperty("widget.x"), -1);
         int savedY = parseInt(data.getProperty("widget.y"), -1);
         if (savedX >= 0 && savedY >= 0) widget.setLocation(savedX, savedY);
         else widget.setLocation(previousBounds.x + previousBounds.width - 76, previousBounds.y + 35);
-        final Point[] drag = {null};
+
+        final Point[] pressOffset = {null};
+        final boolean[] dragged = {false};
         mark.addMouseListener(new MouseAdapter() {
-            @Override public void mousePressed(MouseEvent e) { drag[0] = e.getPoint(); }
-        });
-        mark.addMouseMotionListener(new MouseMotionAdapter() {
-            @Override public void mouseDragged(MouseEvent e) {
-                if (drag[0] != null) widget.setLocation(e.getXOnScreen()-drag[0].x, e.getYOnScreen()-drag[0].y);
+            @Override public void mousePressed(MouseEvent e) {
+                if (e.getClickCount() >= 2) {
+                    restoreFromWidget();
+                    return;
+                }
+                pressOffset[0] = e.getPoint();
+                dragged[0] = false;
             }
-        });
-        mark.addMouseListener(new MouseAdapter() {
+
             @Override public void mouseReleased(MouseEvent e) {
                 if (widget != null) {
                     data.setProperty("widget.x", Integer.toString(widget.getX()));
                     data.setProperty("widget.y", Integer.toString(widget.getY()));
                     saveData();
                 }
+                pressOffset[0] = null;
             }
         });
+        mark.addMouseMotionListener(new MouseMotionAdapter() {
+            @Override public void mouseDragged(MouseEvent e) {
+                if (pressOffset[0] == null || widget == null) return;
+                dragged[0] = true;
+                widget.setLocation(e.getXOnScreen() - pressOffset[0].x,
+                        e.getYOnScreen() - pressOffset[0].y);
+            }
+        });
+
         widget.setVisible(true);
         setVisible(false);
     }
