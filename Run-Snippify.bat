@@ -13,7 +13,7 @@ echo Starting Snippify launcher...
 echo If the launcher fails, this window will show the actual error.
 echo.
 
-powershell.exe -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Launch-Snippify.ps1" -AppDir "%~dp0"
+powershell.exe -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Launch-Snippify.ps1"
 set "LAUNCHER_EXIT=%ERRORLEVEL%"
 
 if not "%LAUNCHER_EXIT%"=="0" (

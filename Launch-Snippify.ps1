@@ -104,9 +104,18 @@ try {
     $javacCommand = Get-Command javac -ErrorAction SilentlyContinue
     $javaCommand = Get-Command java -ErrorAction SilentlyContinue
     if (-not $javacCommand -or -not $javaCommand) { throw 'JDK 17 or newer was not found. Install a JDK from https://adoptium.net/ and retry.' }
-    $javacVersion = (& $javacCommand.Source -version 2>&1 | Out-String).Trim()
+    # Java prints version information to stderr; capture it without allowing
+    # PowerShell's native-command error preference to abort the launcher.
+    $savedErrorPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $javacVersion = (& $javacCommand.Source -version 2>&1 | Out-String).Trim()
+        $javaVersionText = (& $javaCommand.Source -version 2>&1 | Out-String)
+    }
+    finally {
+        $ErrorActionPreference = $savedErrorPreference
+    }
     Add-Content -LiteralPath $logFile -Value "Compiler: $javacVersion"
-    $javaVersionText = (& $javaCommand.Source -version 2>&1 | Out-String)
     if ($javaVersionText -match 'version "(\d+)') {
         if ([int]$Matches[1] -lt 17) { throw "Java 17 or newer is required. Found Java $($Matches[1])." }
     }

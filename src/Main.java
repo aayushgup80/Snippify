@@ -1,6 +1,5 @@
 import com.github.kwhat.jnativehook.GlobalScreen;
 import com.github.kwhat.jnativehook.NativeHookException;
-import com.github.kwhat.jnativehook.NativeInputEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
 
@@ -75,6 +74,9 @@ public final class Main extends JFrame implements NativeKeyListener {
     private Robot robot;
     private volatile boolean injecting;
     private volatile boolean monitoring = true;
+    private boolean ctrlDown;
+    private boolean altDown;
+    private boolean shiftDown;
     private boolean loading;
     private String editingId;
     private Rectangle previousBounds;
@@ -845,21 +847,47 @@ public final class Main extends JFrame implements NativeKeyListener {
     }
 
     @Override public synchronized void nativeKeyPressed(NativeKeyEvent e) {
-        if (!monitoring || injecting || snippifyHasFocus()) { typed.setLength(0); return; }
-        if (e.getKeyCode() == NativeKeyEvent.VC_BACKSPACE) {
+        int code = e.getKeyCode();
+
+        // Track modifiers from their own press/release events. Global hook
+        // modifier masks can be stale or incomplete on some Windows layouts.
+        if (code == NativeKeyEvent.VC_CONTROL_L || code == NativeKeyEvent.VC_CONTROL_R) {
+            ctrlDown = true;
+            return;
+        }
+        if (code == NativeKeyEvent.VC_ALT_L || code == NativeKeyEvent.VC_ALT_R) {
+            altDown = true;
+            return;
+        }
+        if (code == NativeKeyEvent.VC_SHIFT_L || code == NativeKeyEvent.VC_SHIFT_R) {
+            shiftDown = true;
+            return;
+        }
+
+        if (!monitoring || injecting || snippifyHasFocus()) {
+            typed.setLength(0);
+            return;
+        }
+        if (code == NativeKeyEvent.VC_BACKSPACE) {
             if (typed.length() > 0) typed.deleteCharAt(typed.length() - 1);
             return;
         }
-        String function = functionKeyName(e.getKeyCode());
+
+        String function = functionKeyName(code);
         if (function != null) {
-            String key = activationKeyName(e, function);
+            StringBuilder shortcut = new StringBuilder();
+            if (ctrlDown) shortcut.append("Ctrl + ");
+            if (altDown) shortcut.append("Alt + ");
+            if (shiftDown) shortcut.append("Shift + ");
+            shortcut.append(function);
+
             String candidate = typed.toString();
             typed.setLength(0);
-            Snippet match = findMatch(candidate, key);
+            Snippet match = findMatch(candidate, shortcut.toString());
             if (match != null) SwingUtilities.invokeLater(() -> expand(match));
-        } else if (e.getKeyCode() == NativeKeyEvent.VC_ENTER ||
-                e.getKeyCode() == NativeKeyEvent.VC_ESCAPE ||
-                e.getKeyCode() == NativeKeyEvent.VC_SPACE) {
+        } else if (code == NativeKeyEvent.VC_ENTER ||
+                code == NativeKeyEvent.VC_ESCAPE ||
+                code == NativeKeyEvent.VC_SPACE) {
             typed.setLength(0);
         }
     }
@@ -875,18 +903,6 @@ public final class Main extends JFrame implements NativeKeyListener {
             case NativeKeyEvent.VC_F12: return "F12";
             default: return null;
         }
-    }
-
-    private String activationKeyName(NativeKeyEvent event, String function) {
-        int modifiers = event.getModifiers();
-        boolean ctrl = (modifiers & NativeInputEvent.CTRL_MASK) != 0;
-        boolean alt = (modifiers & NativeInputEvent.ALT_MASK) != 0;
-        boolean shift = (modifiers & NativeInputEvent.SHIFT_MASK) != 0;
-        StringBuilder result = new StringBuilder();
-        if (ctrl) result.append("Ctrl + ");
-        if (alt) result.append("Alt + ");
-        if (shift) result.append("Shift + ");
-        return result.append(function).toString();
     }
 
     private synchronized Snippet findMatch(String candidate, String key) {
@@ -1008,7 +1024,12 @@ public final class Main extends JFrame implements NativeKeyListener {
         catch (Exception ignored) { return fallback; }
     }
 
-    @Override public void nativeKeyReleased(NativeKeyEvent e) { }
+    @Override public synchronized void nativeKeyReleased(NativeKeyEvent e) {
+        int code = e.getKeyCode();
+        if (code == NativeKeyEvent.VC_CONTROL_L || code == NativeKeyEvent.VC_CONTROL_R) ctrlDown = false;
+        if (code == NativeKeyEvent.VC_ALT_L || code == NativeKeyEvent.VC_ALT_R) altDown = false;
+        if (code == NativeKeyEvent.VC_SHIFT_L || code == NativeKeyEvent.VC_SHIFT_R) shiftDown = false;
+    }
 
     private void minimiseToWidget() {
         if (widgetMode) return;
