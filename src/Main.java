@@ -11,6 +11,7 @@ import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
+import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
@@ -1106,7 +1107,9 @@ public final class Main extends JFrame implements NativeKeyListener {
     private static BufferedImage createLogoImage() {
         BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
-        new BrandLogo(64).paint(g);
+        BrandLogo logo = new BrandLogo(64);
+        logo.setSize(64, 64);
+        logo.paint(g);
         g.dispose();
         return image;
     }
