@@ -528,6 +528,7 @@ public final class Main extends JFrame implements NativeKeyListener {
         Snippet s = selectedSnippet();
         if (s == null) { message("Select a snippet to duplicate.", "Nothing selected"); return; }
         editingId = null;
+        snippetList.clearSelection();
         name.setText(s.name + " copy");
         command.setText(s.command + "_copy");
         status.setText("Duplicate ready — change its command, then save");
@@ -705,7 +706,7 @@ public final class Main extends JFrame implements NativeKeyListener {
     }
 
     @Override public synchronized void nativeKeyTyped(NativeKeyEvent e) {
-        if (!monitoring || injecting) return;
+        if (!monitoring || injecting || isActive()) return;
         char ch = e.getKeyChar();
         if (Character.isLetterOrDigit(ch) || ch == '_') {
             typed.append(ch);
