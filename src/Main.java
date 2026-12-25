@@ -801,12 +801,12 @@ public final class Main extends JFrame implements NativeKeyListener {
                 robot.keyPress(KeyEvent.VK_BACK_SPACE);
                 robot.keyRelease(KeyEvent.VK_BACK_SPACE);
             }
-            String windowsText = s.expansion.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\r\n");
-            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(windowsText), null);
-            robot.keyPress(KeyEvent.VK_CONTROL);
-            robot.keyPress(KeyEvent.VK_V);
-            robot.keyRelease(KeyEvent.VK_V);
-            robot.keyRelease(KeyEvent.VK_CONTROL);
+            String normalized = s.expansion.replace("\r\n", "\n").replace("\r", "\n");
+            if ("Simulated typing".equals(insertionMode.getSelectedItem())) {
+                typeExpansion(normalized);
+            } else {
+                pasteText(normalized);
+            }
             SwingUtilities.invokeLater(() -> status.setText("Expanded: " + s.command + "  •  " + s.name));
         } catch (Exception ex) {
             SwingUtilities.invokeLater(() -> status.setText("Expansion failed: " + ex.getMessage()));
@@ -814,6 +814,92 @@ public final class Main extends JFrame implements NativeKeyListener {
             robot.delay(120);
             injecting = false;
         }
+    }
+
+    private void pasteText(String text) {
+        String windowsText = text.replace("\n", "\r\n");
+        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(windowsText), null);
+        robot.keyPress(KeyEvent.VK_CONTROL);
+        robot.keyPress(KeyEvent.VK_V);
+        robot.keyRelease(KeyEvent.VK_V);
+        robot.keyRelease(KeyEvent.VK_CONTROL);
+    }
+
+    private void typeExpansion(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (!typeCharacter(ch)) {
+                // Preserve uncommon and Unicode characters by pasting the remaining tail.
+                pasteText(text.substring(i));
+                return;
+            }
+            robot.delay(typingSpeed.getValue());
+        }
+    }
+
+    private boolean typeCharacter(char ch) {
+        if (ch == '\r') return true;
+        if (ch == '\n') return pressKey(KeyEvent.VK_ENTER, false);
+        if (ch == '\t') return pressKey(KeyEvent.VK_TAB, false);
+        if (ch == ' ') return pressKey(KeyEvent.VK_SPACE, false);
+
+        boolean shift = false;
+        int code = 0;
+        if (Character.isLetter(ch) && ch <= 127) {
+            char lower = Character.toLowerCase(ch);
+            code = KeyEvent.VK_A + (lower - 'a');
+            shift = Character.isUpperCase(ch);
+        } else if (Character.isDigit(ch)) {
+            code = KeyEvent.VK_0 + (ch - '0');
+        } else {
+            String shiftedDigits = ")!@#$%^&*(";
+            int digitIndex = shiftedDigits.indexOf(ch);
+            if (digitIndex >= 0) {
+                code = KeyEvent.VK_0 + digitIndex;
+                shift = true;
+            } else {
+                switch (ch) {
+                    case '-': code = KeyEvent.VK_MINUS; break;
+                    case '_': code = KeyEvent.VK_MINUS; shift = true; break;
+                    case '=': code = KeyEvent.VK_EQUALS; break;
+                    case '+': code = KeyEvent.VK_EQUALS; shift = true; break;
+                    case '[': code = KeyEvent.VK_OPEN_BRACKET; break;
+                    case '{': code = KeyEvent.VK_OPEN_BRACKET; shift = true; break;
+                    case ']': code = KeyEvent.VK_CLOSE_BRACKET; break;
+                    case '}': code = KeyEvent.VK_CLOSE_BRACKET; shift = true; break;
+                    case 92: code = KeyEvent.VK_BACK_SLASH; break;
+                    case '|': code = KeyEvent.VK_BACK_SLASH; shift = true; break;
+                    case ';': code = KeyEvent.VK_SEMICOLON; break;
+                    case ':': code = KeyEvent.VK_SEMICOLON; shift = true; break;
+                    case 39: code = KeyEvent.VK_QUOTE; break;
+                    case 34: code = KeyEvent.VK_QUOTE; shift = true; break;
+                    case ',': code = KeyEvent.VK_COMMA; break;
+                    case '<': code = KeyEvent.VK_COMMA; shift = true; break;
+                    case '.': code = KeyEvent.VK_PERIOD; break;
+                    case '>': code = KeyEvent.VK_PERIOD; shift = true; break;
+                    case '/': code = KeyEvent.VK_SLASH; break;
+                    case '?': code = KeyEvent.VK_SLASH; shift = true; break;
+                    case 96: code = KeyEvent.VK_BACK_QUOTE; break;
+                    case '~': code = KeyEvent.VK_BACK_QUOTE; shift = true; break;
+                    default: return false;
+                }
+            }
+        }
+        return pressKey(code, shift);
+    }
+
+    private boolean pressKey(int code, boolean shift) {
+        if (code == 0) return false;
+        if (shift) robot.keyPress(KeyEvent.VK_SHIFT);
+        robot.keyPress(code);
+        robot.keyRelease(code);
+        if (shift) robot.keyRelease(KeyEvent.VK_SHIFT);
+        return true;
+    }
+
+    private int parseInt(String value, int fallback) {
+        try { return Integer.parseInt(value); }
+        catch (Exception ignored) { return fallback; }
     }
 
     @Override public void nativeKeyReleased(NativeKeyEvent e) { }
@@ -824,7 +910,7 @@ public final class Main extends JFrame implements NativeKeyListener {
         widgetMode = true;
         widget = new JWindow(this);
         widget.setAlwaysOnTop(true);
-        widget.setSize(62, 62);
+        widget.setSize(60, 60);
         JButton mark = new JButton("S") {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
